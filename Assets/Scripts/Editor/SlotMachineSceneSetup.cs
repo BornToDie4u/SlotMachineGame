@@ -46,6 +46,8 @@ namespace SlotMachine.EditorTools
             Sprite glowSprite = LoadAsSprite("Assets/UI/Effects/SoftGlow.png");
             Sprite popupSprite = LoadAsSprite("Assets/UI/Frame/popup.png");
             Sprite hudPanelSprite = LoadAsSprite("Assets/UI/Frame/CasinoHudPanel.png", new Vector4(24f, 24f, 24f, 24f));
+            Sprite spinBtnSprite = LoadAsSprite("Assets/UI/Buttons/CasinoSpinBtn.png", new Vector4(32f, 32f, 32f, 32f));
+            Sprite secondaryBtnSprite = LoadAsSprite("Assets/UI/Buttons/CasinoSecondaryBtn.png", new Vector4(28f, 28f, 28f, 28f));
 
             // 2. Create SymbolData assets
             var symbols = new List<SymbolData>
@@ -67,7 +69,7 @@ namespace SlotMachine.EditorTools
             var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
             SlotMachineConfig config = AssetDatabase.LoadAssetAtPath<SlotMachineConfig>($"{DataFolder}/SlotMachineConfig.asset");
             GameObject symbolPrefabGo = AssetDatabase.LoadAssetAtPath<GameObject>($"{PrefabsFolder}/ReelSymbolView.prefab");
-            BuildSceneHierarchy(config, symbolPrefabGo, bgSprite, frameSprite, glowSprite, popupSprite, hudPanelSprite);
+            BuildSceneHierarchy(config, symbolPrefabGo, bgSprite, frameSprite, glowSprite, popupSprite, hudPanelSprite, spinBtnSprite, secondaryBtnSprite);
 
             string scenePath = $"{ScenesFolder}/MainSlotScene.unity";
             EditorSceneManager.SaveScene(scene, scenePath);
@@ -193,7 +195,9 @@ namespace SlotMachine.EditorTools
             Sprite frameSprite,
             Sprite glowSprite,
             Sprite popupSprite,
-            Sprite hudPanelSprite)
+            Sprite hudPanelSprite,
+            Sprite spinBtnSprite,
+            Sprite secondaryBtnSprite)
         {
             // Canvas
             var canvasGo = new GameObject("SlotCanvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
@@ -352,11 +356,11 @@ namespace SlotMachine.EditorTools
             TMP_Text statusBanner = CreateTMPText("StatusBannerText", canvasGo.transform, "Place your bet and press SPIN!", 32, new Vector2(0f, -295f));
             statusBanner.GetComponent<RectTransform>().sizeDelta = new Vector2(1400f, 60f);
 
-            // Control Buttons (with clean spacing below status banner)
-            Button betDownBtn = CreateButton("BetDownButton", canvasGo.transform, "-", new Vector2(-330f, -405f), new Vector2(110f, 75f), new Color(0.25f, 0.25f, 0.45f));
-            Button betUpBtn = CreateButton("BetUpButton", canvasGo.transform, "+", new Vector2(-195f, -405f), new Vector2(110f, 75f), new Color(0.25f, 0.25f, 0.45f));
-            Button spinBtn = CreateButton("SpinButton", canvasGo.transform, "SPIN", new Vector2(60f, -405f), new Vector2(250f, 88f), new Color(0.9f, 0.45f, 0.1f));
-            Button autoBtn = CreateButton("AutoSpinButton", canvasGo.transform, "AUTO: OFF", new Vector2(340f, -405f), new Vector2(210f, 75f), new Color(0.2f, 0.5f, 0.35f));
+            // Symmetric Casino Control Bar (BET -/+ on left, Hero SPIN centered, AUTO on right)
+            Button betDownBtn = CreateButton("BetDownButton", canvasGo.transform, "BET -", new Vector2(-380f, -405f), new Vector2(125f, 76f), secondaryBtnSprite, Color.white, 24);
+            Button betUpBtn = CreateButton("BetUpButton", canvasGo.transform, "BET +", new Vector2(-240f, -405f), new Vector2(125f, 76f), secondaryBtnSprite, Color.white, 24);
+            Button spinBtn = CreateButton("SpinButton", canvasGo.transform, "SPIN", new Vector2(0f, -405f), new Vector2(280f, 92f), spinBtnSprite, Color.white, 38);
+            Button autoBtn = CreateButton("AutoSpinButton", canvasGo.transform, "AUTO: OFF", new Vector2(315f, -405f), new Vector2(230f, 76f), secondaryBtnSprite, new Color(0.65f, 1f, 0.8f), 25);
 
             // Jackpot Celebration Popup
             var popupGo = CreateUIImage("JackpotPopup", canvasGo.transform, popupSprite, Color.white);
@@ -503,7 +507,7 @@ namespace SlotMachine.EditorTools
             return tmp;
         }
 
-        private static Button CreateButton(string name, Transform parent, string label, Vector2 pos, Vector2 size, Color bgColor)
+        private static Button CreateButton(string name, Transform parent, string label, Vector2 pos, Vector2 size, Sprite sprite, Color tint, float fontSize = 28f)
         {
             var go = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
             go.transform.SetParent(parent, false);
@@ -512,19 +516,29 @@ namespace SlotMachine.EditorTools
             rt.anchoredPosition = pos;
 
             var img = go.GetComponent<Image>();
-            img.color = bgColor;
+            img.sprite = sprite;
+            img.type = Image.Type.Sliced;
+            img.color = tint;
 
             var btn = go.GetComponent<Button>();
+            var colors = btn.colors;
+            colors.normalColor = Color.white;
+            colors.highlightedColor = new Color(1.12f, 1.12f, 1.12f, 1f);
+            colors.pressedColor = new Color(0.78f, 0.78f, 0.78f, 1f);
+            colors.disabledColor = new Color(0.55f, 0.55f, 0.55f, 0.75f);
+            btn.colors = colors;
 
             var textGo = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
             textGo.transform.SetParent(go.transform, false);
             StretchFull(textGo.GetComponent<RectTransform>());
             var tmp = textGo.GetComponent<TextMeshProUGUI>();
             tmp.text = label;
-            tmp.fontSize = 30;
+            tmp.fontSize = fontSize;
             tmp.alignment = TextAlignmentOptions.Center;
             tmp.color = Color.white;
             tmp.fontStyle = FontStyles.Bold;
+            tmp.outlineWidth = 0.2f;
+            tmp.outlineColor = new Color32(18, 10, 42, 255);
 
             return btn;
         }
