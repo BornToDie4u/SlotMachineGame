@@ -6,6 +6,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem.UI;
 using UnityEngine.UI;
 using SlotMachine.Audio;
 using SlotMachine.Core;
@@ -190,8 +191,8 @@ namespace SlotMachine.EditorTools
             scaler.referenceResolution = new Vector2(1920f, 1080f);
             scaler.matchWidthOrHeight = 0.5f;
 
-            // EventSystem
-            new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
+            // EventSystem (using Input System package UI module)
+            new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
 
             // Background
             var bgGo = CreateUIImage("Background", canvasGo.transform, bgSprite, Color.white);
