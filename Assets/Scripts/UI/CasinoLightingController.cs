@@ -17,6 +17,7 @@ namespace SlotMachine.UI
         [SerializeField] private Image ambientBackGlow;
         [SerializeField] private Image paylineGlow;
         [SerializeField] private List<Image> marqueeBulbs = new List<Image>();
+        [SerializeField] private List<Image> backgroundLights = new List<Image>();
 
         [Header("Colors")]
         [SerializeField] private Color idleGlowColor = new Color(0.45f, 0.2f, 0.95f, 0.45f);
@@ -77,6 +78,7 @@ namespace SlotMachine.UI
             UpdateAmbientGlow(t);
             UpdatePaylineGlow(t);
             UpdateMarqueeBulbs(t);
+            UpdateBackgroundLights(t);
         }
 
         private void UpdateAmbientGlow(float t)
@@ -134,6 +136,26 @@ namespace SlotMachine.UI
                     marqueeBulbs[i].color,
                     lit ? bulbOnColor : bulbOffColor,
                     Time.deltaTime * 15f);
+            }
+        }
+
+        private void UpdateBackgroundLights(float t)
+        {
+            if (backgroundLights == null || backgroundLights.Count == 0) return;
+
+            for (int i = 0; i < backgroundLights.Count; i++)
+            {
+                Image img = backgroundLights[i];
+                if (img == null) continue;
+
+                float speed = _mode == LightMode.Win ? 5.5f : (_mode == LightMode.Spinning ? 3.2f : 1.4f);
+                float phase = i * 1.17f;
+                float alphaWave = 0.25f + 0.45f * ((Mathf.Sin(t * speed + phase) + 1f) * 0.5f);
+                if (_mode == LightMode.Win) alphaWave = Mathf.Min(0.9f, alphaWave * 1.35f);
+
+                Color c = img.color;
+                c.a = Mathf.Lerp(c.a, alphaWave, Time.deltaTime * 6f);
+                img.color = c;
             }
         }
     }

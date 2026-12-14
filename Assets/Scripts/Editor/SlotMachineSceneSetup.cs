@@ -203,11 +203,48 @@ namespace SlotMachine.EditorTools
             var bgGo = CreateUIImage("Background", canvasGo.transform, bgSprite, Color.white);
             StretchFull(bgGo.GetComponent<RectTransform>());
 
-            // Ambient Back Glow behind the cabinet
-            var backGlowGo = CreateUIImage("AmbientBackGlow", canvasGo.transform, glowSprite, new Color(0.45f, 0.2f, 0.95f, 0.45f));
+            // Background Stage / Bokeh Lights
+            var bgLightsContainer = new GameObject("BackgroundLights", typeof(RectTransform));
+            bgLightsContainer.transform.SetParent(canvasGo.transform, false);
+            StretchFull(bgLightsContainer.GetComponent<RectTransform>());
+            var bgLights = new List<Image>();
+            Color[] palette =
+            {
+                new Color(1f, 0.78f, 0.2f, 0.35f),   // Gold
+                new Color(0.85f, 0.25f, 0.95f, 0.3f), // Magenta
+                new Color(0.2f, 0.8f, 1f, 0.3f),      // Cyan
+                new Color(0.55f, 0.3f, 1f, 0.35f)     // Violet
+            };
+            Vector2[] bgLightPositions =
+            {
+                new Vector2(-780f, 360f), new Vector2(-620f, 180f), new Vector2(-820f, -60f), new Vector2(-640f, -310f),
+                new Vector2(-460f, 290f), new Vector2(-490f, -150f), new Vector2(-720f, -420f), new Vector2(-540f, 420f),
+                new Vector2(780f, 350f), new Vector2(610f, 160f), new Vector2(820f, -80f), new Vector2(630f, -320f),
+                new Vector2(460f, 280f), new Vector2(490f, -160f), new Vector2(720f, -420f), new Vector2(540f, 410f),
+                new Vector2(-22f, 390f), new Vector2(-22f, -390f)
+            };
+            float[] bgLightSizes =
+            {
+                260f, 190f, 300f, 220f, 150f, 210f, 240f, 170f,
+                260f, 190f, 300f, 220f, 150f, 210f, 240f, 170f,
+                340f, 280f
+            };
+            for (int i = 0; i < bgLightPositions.Length; i++)
+            {
+                var lGo = CreateUIImage($"BgLight_{i + 1}", bgLightsContainer.transform, glowSprite, palette[i % palette.Length]);
+                var lRt = lGo.GetComponent<RectTransform>();
+                lRt.sizeDelta = new Vector2(bgLightSizes[i], bgLightSizes[i]);
+                lRt.anchoredPosition = bgLightPositions[i];
+                var lImg = lGo.GetComponent<Image>();
+                lImg.raycastTarget = false;
+                bgLights.Add(lImg);
+            }
+
+            // Ambient Back Glow centered directly behind the cabinet body (offset -22 to account for right-side lever)
+            var backGlowGo = CreateUIImage("AmbientBackGlow", canvasGo.transform, glowSprite, new Color(0.45f, 0.2f, 0.95f, 0.55f));
             var backGlowRt = backGlowGo.GetComponent<RectTransform>();
-            backGlowRt.sizeDelta = new Vector2(1250f, 920f);
-            backGlowRt.anchoredPosition = new Vector2(0f, 80f);
+            backGlowRt.sizeDelta = new Vector2(1280f, 940f);
+            backGlowRt.anchoredPosition = new Vector2(-22f, 80f);
             var ambientGlowImg = backGlowGo.GetComponent<Image>();
             ambientGlowImg.raycastTarget = false;
 
@@ -278,20 +315,21 @@ namespace SlotMachine.EditorTools
             var paylineImg = paylineGo.GetComponent<Image>();
             paylineImg.raycastTarget = false;
 
-            // Marquee Bulbs along the cabinet arch & sides
+            // Marquee Bulbs centered around the cabinet arch & side rails (centerX = -22 due to right-side lever)
             var marqueeBulbs = new List<Image>();
             Vector2[] bulbPositions =
             {
-                new Vector2(-240f, 200f), new Vector2(-150f, 255f), new Vector2(-50f, 285f),
-                new Vector2(50f, 285f), new Vector2(150f, 255f), new Vector2(240f, 200f),
-                new Vector2(-275f, 60f), new Vector2(-275f, -60f),
-                new Vector2(275f, 60f), new Vector2(275f, -60f)
+                new Vector2(-242f, 165f), new Vector2(-195f, 218f), new Vector2(-132f, 256f),
+                new Vector2(-60f, 276f),  new Vector2(16f, 276f),   new Vector2(88f, 256f),
+                new Vector2(151f, 218f),  new Vector2(198f, 165f),
+                new Vector2(-258f, 85f),  new Vector2(-258f, 10f),  new Vector2(-258f, -65f), new Vector2(-258f, -140f),
+                new Vector2(214f, 85f),   new Vector2(214f, 10f),   new Vector2(214f, -65f),  new Vector2(214f, -140f)
             };
             for (int b = 0; b < bulbPositions.Length; b++)
             {
-                var bulbGo = CreateUIImage($"MarqueeBulb_{b + 1}", frameGo.transform, glowSprite, new Color(1f, 0.9f, 0.35f, 0.8f));
+                var bulbGo = CreateUIImage($"MarqueeBulb_{b + 1}", frameGo.transform, glowSprite, new Color(1f, 0.9f, 0.35f, 0.85f));
                 var bRt = bulbGo.GetComponent<RectTransform>();
-                bRt.sizeDelta = new Vector2(36f, 36f);
+                bRt.sizeDelta = new Vector2(32f, 32f);
                 bRt.anchoredPosition = bulbPositions[b];
                 var bImg = bulbGo.GetComponent<Image>();
                 bImg.raycastTarget = false;
@@ -370,6 +408,12 @@ namespace SlotMachine.EditorTools
             for (int i = 0; i < marqueeBulbs.Count; i++)
             {
                 bulbsProp.GetArrayElementAtIndex(i).objectReferenceValue = marqueeBulbs[i];
+            }
+            var bgLightsProp = lightSo.FindProperty("backgroundLights");
+            bgLightsProp.arraySize = bgLights.Count;
+            for (int i = 0; i < bgLights.Count; i++)
+            {
+                bgLightsProp.GetArrayElementAtIndex(i).objectReferenceValue = bgLights[i];
             }
             lightSo.ApplyModifiedPropertiesWithoutUndo();
 
