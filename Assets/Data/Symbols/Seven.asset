@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6b034e54dc3b70f44a617f5169cc7d8a, type: 3}
+  m_Name: Seven
+  m_EditorClassIdentifier: Assembly-CSharp::SlotMachine.Data.SymbolData
+  symbolId: seven
+  displayName: Lucky 7
+  category: 2
+  sprite: {fileID: 2193077994593488821, guid: d4424d384b08a3a449880f877b6b2854, type: 3}
+  highlightColor: {r: 1, g: 0.5, b: 0.1, a: 1}
+  weight: 10
+  payoutMultiplier: 25

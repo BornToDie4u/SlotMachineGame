@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d058ba063e11bdc49ab904d5e313a6ac, type: 3}
+  m_Name: SlotMachineConfig
+  m_EditorClassIdentifier: Assembly-CSharp::SlotMachine.Data.SlotMachineConfig
+  symbols:
+  - {fileID: 11400000, guid: c3cd27ca8657a0d429d047f22d19b0a2, type: 2}
+  - {fileID: 11400000, guid: 91f266712c1b4154a8a68253c7aa3469, type: 2}
+  - {fileID: 11400000, guid: df643778f189b9349babd2666a2d40b2, type: 2}
+  - {fileID: 11400000, guid: 22dee546af12d304093a4826e7908725, type: 2}
+  startingCredits: 1000
+  betAmounts: 0a000000190000003200000064000000i
+  baseSpinDuration: 1.2
+  staggerStopDelay: 0.35
+  spinSpeed: 1600
+  scatterCountForFreeSpins: 2
+  freeSpinsAwarded: 5
+  freeSpinWinMultiplier: 2
