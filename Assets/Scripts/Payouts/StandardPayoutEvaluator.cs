@@ -84,9 +84,10 @@ namespace SlotMachine.Payouts
             }
 
             bool isWin = payout > 0 || bonusFreeSpins > 0;
+            bool isJackpot = allMatch && baseSymbol != null && (baseSymbol.PayoutMultiplier >= 10 || (payout > 0 && bonusFreeSpins > 0));
             string message = BuildSummaryMessage(payout, baseSymbol, bonusFreeSpins, isFreeSpin);
 
-            return new SpinResult(isWin, baseSymbol, payout, bonusFreeSpins, winningIndices, message);
+            return new SpinResult(isWin, baseSymbol, payout, bonusFreeSpins, winningIndices, message, isJackpot);
         }
 
         private static string BuildSummaryMessage(int payout, SymbolData matchedSymbol, int bonusFreeSpins, bool isFreeSpin)

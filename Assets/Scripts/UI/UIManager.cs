@@ -21,6 +21,9 @@ namespace SlotMachine.UI
         [SerializeField] private TMP_Text freeSpinsText;
         [SerializeField] private TMP_Text statusBannerText;
 
+        [Header("Celebration Popup")]
+        [SerializeField] private JackpotPopupView jackpotPopup;
+
         [Header("Controls")]
         [SerializeField] private Button spinButton;
         [SerializeField] private Button increaseBetButton;
@@ -86,6 +89,10 @@ namespace SlotMachine.UI
 
         private void HandleSpinStarted()
         {
+            if (jackpotPopup != null)
+            {
+                jackpotPopup.HideImmediate();
+            }
             if (statusBannerText != null)
             {
                 statusBannerText.text = "Good luck!";
@@ -94,9 +101,17 @@ namespace SlotMachine.UI
 
         private void HandleSpinCompleted(SpinResult result)
         {
-            if (statusBannerText != null && result != null)
+            if (result != null)
             {
-                statusBannerText.text = result.SummaryMessage;
+                if (statusBannerText != null)
+                {
+                    statusBannerText.text = result.SummaryMessage;
+                }
+
+                if (result.IsJackpot && jackpotPopup != null)
+                {
+                    jackpotPopup.Show($"CONGRATULATIONS!\nJACKPOT! +{result.PayoutAmount} CREDITS");
+                }
             }
             RefreshAutoSpinLabel();
         }

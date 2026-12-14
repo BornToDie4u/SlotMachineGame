@@ -9,6 +9,7 @@ namespace SlotMachine.Payouts
     public sealed class SpinResult
     {
         public bool IsWin { get; }
+        public bool IsJackpot { get; }
         public SymbolData MatchedSymbol { get; }
         public int PayoutAmount { get; }
         public int BonusFreeSpinsAwarded { get; }
@@ -21,9 +22,11 @@ namespace SlotMachine.Payouts
             int payoutAmount,
             int bonusFreeSpinsAwarded,
             IReadOnlyList<int> winningReelIndices,
-            string summaryMessage)
+            string summaryMessage,
+            bool isJackpot = false)
         {
             IsWin = isWin;
+            IsJackpot = isJackpot;
             MatchedSymbol = matchedSymbol;
             PayoutAmount = payoutAmount;
             BonusFreeSpinsAwarded = bonusFreeSpinsAwarded;
