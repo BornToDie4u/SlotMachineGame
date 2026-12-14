@@ -37,6 +37,7 @@ namespace SlotMachine.Core
         public event Action<int> OnFreeSpinsChanged;
         public event Action OnSpinStarted;
         public event Action OnReelStopped;
+        public event Action OnSuspenseTriggered;
         public event Action<SpinResult> OnSpinCompleted;
         public event Action<MachineState> OnStateChanged;
 
@@ -45,6 +46,7 @@ namespace SlotMachine.Core
         private int _betIndex;
         private int _stoppedReelsCount;
         private bool _currentSpinIsFree;
+        private bool _isSuspenseSpin;
 
         private void Awake()
         {
@@ -119,13 +121,32 @@ namespace SlotMachine.Core
             _stoppedReelsCount = 0;
             OnSpinStarted?.Invoke();
 
-            // Pre-determine each reel's target symbol via RNG, then spin with staggered stop times.
+            // Pre-determine each reel's target symbol via RNG.
+            var targets = new List<SymbolData>(reels.Count);
             for (int i = 0; i < reels.Count; i++)
             {
-                SymbolData target = _rng.SelectWeightedSymbol(config.Symbols);
-                float duration = config.BaseSpinDuration + (i * config.StaggerStopDelay);
-                reels[i].SpinToSymbol(target, duration, config.SpinSpeed, HandleReelStopped);
+                targets.Add(_rng.SelectWeightedSymbol(config.Symbols));
             }
+
+            // Trigger Near-Miss Suspense if the first two reels match (or include Wild).
+            _isSuspenseSpin = reels.Count >= 3 && ArePairCompatible(targets[0], targets[1]);
+
+            for (int i = 0; i < reels.Count; i++)
+            {
+                float duration = config.BaseSpinDuration + (i * config.StaggerStopDelay);
+                if (_isSuspenseSpin && i == reels.Count - 1)
+                {
+                    duration += 1.15f;
+                }
+                reels[i].SpinToSymbol(targets[i], duration, config.SpinSpeed, HandleReelStopped);
+            }
+        }
+
+        private static bool ArePairCompatible(SymbolData a, SymbolData b)
+        {
+            if (a == null || b == null) return false;
+            if (a.Category == SymbolCategory.Wild || b.Category == SymbolCategory.Wild) return true;
+            return a.SymbolId == b.SymbolId;
         }
 
         public void IncreaseBet()
@@ -162,6 +183,11 @@ namespace SlotMachine.Core
         {
             _stoppedReelsCount++;
             OnReelStopped?.Invoke();
+
+            if (_isSuspenseSpin && _stoppedReelsCount == reels.Count - 1)
+            {
+                OnSuspenseTriggered?.Invoke();
+            }
 
             if (_stoppedReelsCount >= reels.Count)
             {

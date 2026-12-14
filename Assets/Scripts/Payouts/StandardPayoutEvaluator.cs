@@ -70,11 +70,12 @@ namespace SlotMachine.Payouts
             }
 
             int payout = 0;
+            bool isTwoOfAKind = false;
             List<int> winningIndices = new List<int>();
+            int freeSpinMultiplier = isFreeSpin ? config.FreeSpinWinMultiplier : 1;
 
             if (allMatch && baseSymbol != null)
             {
-                int freeSpinMultiplier = isFreeSpin ? config.FreeSpinWinMultiplier : 1;
                 payout = currentBet * baseSymbol.PayoutMultiplier * freeSpinMultiplier;
 
                 for (int i = 0; i < landedSymbols.Count; i++)
@@ -82,19 +83,55 @@ namespace SlotMachine.Payouts
                     winningIndices.Add(i);
                 }
             }
+            else if (landedSymbols.Count >= 2 && ArePairMatch(landedSymbols[0], landedSymbols[1], out SymbolData pairSymbol))
+            {
+                // 2-of-a-Kind mini consolation payout on the first two reels.
+                isTwoOfAKind = true;
+                baseSymbol = pairSymbol;
+                payout = System.Math.Max(1, currentBet / 2) * freeSpinMultiplier;
+                winningIndices.Add(0);
+                winningIndices.Add(1);
+            }
 
             bool isWin = payout > 0 || bonusFreeSpins > 0;
             bool isJackpot = allMatch && baseSymbol != null && (baseSymbol.PayoutMultiplier >= 10 || (payout > 0 && bonusFreeSpins > 0));
-            string message = BuildSummaryMessage(payout, baseSymbol, bonusFreeSpins, isFreeSpin);
+            string message = BuildSummaryMessage(payout, baseSymbol, bonusFreeSpins, isFreeSpin, isTwoOfAKind);
 
             return new SpinResult(isWin, baseSymbol, payout, bonusFreeSpins, winningIndices, message, isJackpot);
         }
 
-        private static string BuildSummaryMessage(int payout, SymbolData matchedSymbol, int bonusFreeSpins, bool isFreeSpin)
+        private static bool ArePairMatch(SymbolData first, SymbolData second, out SymbolData matched)
+        {
+            matched = null;
+            if (first == null || second == null) return false;
+
+            if (first.Category == SymbolCategory.Wild && second.Category == SymbolCategory.Wild)
+            {
+                matched = first;
+                return true;
+            }
+            if (first.Category == SymbolCategory.Wild)
+            {
+                matched = second;
+                return true;
+            }
+            if (second.Category == SymbolCategory.Wild || first.SymbolId == second.SymbolId)
+            {
+                matched = first;
+                return true;
+            }
+            return false;
+        }
+
+        private static string BuildSummaryMessage(int payout, SymbolData matchedSymbol, int bonusFreeSpins, bool isFreeSpin, bool isTwoOfAKind)
         {
             if (payout > 0 && bonusFreeSpins > 0)
             {
                 return $"★ JACKPOT + BONUS! {matchedSymbol.DisplayName.ToUpper()} • +{payout} CREDITS & +{bonusFreeSpins} FREE SPINS ★";
+            }
+            if (payout > 0 && isTwoOfAKind)
+            {
+                return $"★ 2-OF-A-KIND! {matchedSymbol.DisplayName.ToUpper()} x2 • +{payout} CREDITS ★";
             }
             if (payout > 0)
             {

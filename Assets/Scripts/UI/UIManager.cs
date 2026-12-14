@@ -54,6 +54,7 @@ namespace SlotMachine.UI
             machineController.OnBetChanged += UpdateBetUI;
             machineController.OnFreeSpinsChanged += UpdateFreeSpinsUI;
             machineController.OnSpinStarted += HandleSpinStarted;
+            machineController.OnSuspenseTriggered += HandleSuspenseTriggered;
             machineController.OnSpinCompleted += HandleSpinCompleted;
             machineController.OnStateChanged += HandleStateChanged;
         }
@@ -66,6 +67,7 @@ namespace SlotMachine.UI
             machineController.OnBetChanged -= UpdateBetUI;
             machineController.OnFreeSpinsChanged -= UpdateFreeSpinsUI;
             machineController.OnSpinStarted -= HandleSpinStarted;
+            machineController.OnSuspenseTriggered -= HandleSuspenseTriggered;
             machineController.OnSpinCompleted -= HandleSpinCompleted;
             machineController.OnStateChanged -= HandleStateChanged;
         }
@@ -133,6 +135,14 @@ namespace SlotMachine.UI
             else if (statusBannerText != null)
             {
                 statusBannerText.text = "Good luck!";
+            }
+        }
+
+        private void HandleSuspenseTriggered()
+        {
+            if (_bannerAnimator != null)
+            {
+                _bannerAnimator.ShowSpinning("★ SO CLOSE! ONE MORE FOR THE WIN! ★");
             }
         }
 

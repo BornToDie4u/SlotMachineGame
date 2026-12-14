@@ -26,7 +26,7 @@ namespace SlotMachine.UI
         [SerializeField] private Color bulbOffColor = new Color(0.45f, 0.35f, 0.2f, 0.45f);
         [SerializeField] private Color bulbOnColor = new Color(1f, 0.9f, 0.35f, 1f);
 
-        private enum LightMode { Idle, Spinning, Win }
+        private enum LightMode { Idle, Spinning, Suspense, Win }
         private LightMode _mode = LightMode.Idle;
         private float _winTimer;
 
@@ -34,6 +34,7 @@ namespace SlotMachine.UI
         {
             if (machineController == null) return;
             machineController.OnSpinStarted += HandleSpinStarted;
+            machineController.OnSuspenseTriggered += HandleSuspenseTriggered;
             machineController.OnSpinCompleted += HandleSpinCompleted;
         }
 
@@ -41,12 +42,18 @@ namespace SlotMachine.UI
         {
             if (machineController == null) return;
             machineController.OnSpinStarted -= HandleSpinStarted;
+            machineController.OnSuspenseTriggered -= HandleSuspenseTriggered;
             machineController.OnSpinCompleted -= HandleSpinCompleted;
         }
 
         private void HandleSpinStarted()
         {
             _mode = LightMode.Spinning;
+        }
+
+        private void HandleSuspenseTriggered()
+        {
+            _mode = LightMode.Suspense;
         }
 
         private void HandleSpinCompleted(SpinResult result)
@@ -88,11 +95,12 @@ namespace SlotMachine.UI
             Color target = _mode switch
             {
                 LightMode.Spinning => spinGlowColor,
+                LightMode.Suspense => winGlowColor,
                 LightMode.Win => winGlowColor,
                 _ => idleGlowColor
             };
 
-            float pulse = _mode == LightMode.Win
+            float pulse = (_mode == LightMode.Win || _mode == LightMode.Suspense)
                 ? 0.85f + Mathf.Sin(t * 10f) * 0.15f
                 : 0.85f + Mathf.Sin(t * 2.2f) * 0.15f;
 
@@ -107,6 +115,7 @@ namespace SlotMachine.UI
             float targetAlpha = _mode switch
             {
                 LightMode.Win => 0.55f + Mathf.Sin(t * 14f) * 0.35f,
+                LightMode.Suspense => 0.4f + Mathf.Sin(t * 16f) * 0.25f,
                 LightMode.Spinning => 0.18f,
                 _ => 0.08f
             };
@@ -128,6 +137,7 @@ namespace SlotMachine.UI
                 bool lit = _mode switch
                 {
                     LightMode.Spinning => ((int)(t * 12f) + i) % 3 == 0,
+                    LightMode.Suspense => ((int)(t * 22f) + i) % 2 == 0,
                     LightMode.Win => ((int)(t * 10f) + i) % 2 == 0,
                     _ => ((int)(t * 2f) + i) % 4 == 0
                 };
