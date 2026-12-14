@@ -15,9 +15,11 @@ A modular, Object-Oriented 2D Slot Machine game built in **Unity 6 (`6000.7.0f1`
 
 ## ✨ Bonus Features
 
-1. **Wild Symbol Substitution:** A `Wild` symbol substitutes for any standard symbol to complete a winning line.
-2. **Scatter Free Spins:** Landing the configured number of `BonusScatter` symbols awards Free Spins with a configurable win multiplier.
-3. **Auto-Spin Mode:** Toggleable auto-spin that continues spinning until toggled off or credits/free spins run out.
+1. **Near-Miss Suspense Slowdown:** When Reel 1 and Reel 2 match (or include a `Wild`), Reel 3 extends its spin with a dramatic suspense lighting chase and marquee prompt (`SO CLOSE! ONE MORE FOR THE WIN!`).
+2. **2-of-a-Kind Consolation Payout:** Matching the first two reels awards a `0.5×` bet consolation payout (scaled by the Free Spin multiplier when active).
+3. **Scatter Free Spins:** Landing 2+ `BonusScatter` (Lucky 7) symbols awards **5 Free Spins** with a **2× Win Multiplier**.
+4. **Wild Symbol Substitution:** Supported in `StandardPayoutEvaluator` (`SymbolCategory.Wild` substitutes for any standard symbol).
+5. **Auto-Spin & Casino Polish:** Toggleable Auto-Spin, animated `JackpotPopupView`, gold-trimmed HUD plaques, and event-driven `CasinoLightingController` (ambient glow, payline highlight, and marquee chase bulbs).
 
 ---
 
@@ -35,7 +37,8 @@ Assets/
 │   ├── Payouts/         # IPayoutEvaluator, StandardPayoutEvaluator, SpinResult
 │   ├── RNG/             # IRNGProvider & WeightedRNGProvider
 │   ├── Reels/           # Reel & ReelSymbolView animation logic
-│   └── UI/              # UIManager (HUD, bet controls, win banner)
+│   ├── UI/              # UIManager, CasinoBannerAnimator, CasinoLightingController, JackpotPopupView
+│   └── Editor/          # SlotMachineSceneSetup (one-click scene & asset builder)
 ├── Sounds/              # Spin, reel stop, win, and bonus SFX
 └── UI/                  # Imported sprites, backgrounds, and symbol art
 Build/
