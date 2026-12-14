@@ -160,7 +160,7 @@ namespace SlotMachine.EditorTools
             string prefabPath = $"{PrefabsFolder}/ReelSymbolView.prefab";
             var root = new GameObject("ReelSymbolView", typeof(RectTransform), typeof(Image), typeof(ReelSymbolView));
             var rt = root.GetComponent<RectTransform>();
-            rt.sizeDelta = new Vector2(140f, 140f);
+            rt.sizeDelta = new Vector2(100f, 100f);
 
             var img = root.GetComponent<Image>();
             img.sprite = defaultSprite;
@@ -199,31 +199,35 @@ namespace SlotMachine.EditorTools
             var bgGo = CreateUIImage("Background", canvasGo.transform, bgSprite, Color.white);
             StretchFull(bgGo.GetComponent<RectTransform>());
 
-            // Cabinet Frame
+            // Cabinet Frame (native aspect 816:624 -> 980x750)
             var frameGo = CreateUIImage("MachineFrame", canvasGo.transform, frameSprite, Color.white);
             var frameRt = frameGo.GetComponent<RectTransform>();
-            frameRt.sizeDelta = new Vector2(900f, 760f);
-            frameRt.anchoredPosition = new Vector2(0f, 40f);
+            frameRt.sizeDelta = new Vector2(980f, 750f);
+            frameRt.anchoredPosition = new Vector2(0f, 60f);
             frameGo.GetComponent<Image>().preserveAspect = true;
 
-            // Reels Container
+            // Reels Container parented to MachineFrame so reels stay locked to the 3 window cutouts
             var reelsContainer = new GameObject("ReelsContainer", typeof(RectTransform));
-            reelsContainer.transform.SetParent(canvasGo.transform, false);
-            var reelsRt = reelsContainer.GetComponent<RectTransform>();
-            reelsRt.sizeDelta = new Vector2(540f, 340f);
-            reelsRt.anchoredPosition = new Vector2(0f, 60f);
+            reelsContainer.transform.SetParent(frameGo.transform, false);
+            StretchFull(reelsContainer.GetComponent<RectTransform>());
 
             var reels = new List<Reel>();
-            float[] reelX = { -170f, 0f, 170f };
-            float cellHeight = 150f;
+            // Normalized X bounds measured from slot-machine1.png (816x624)
+            float[] reelMinX = { 0.282f, 0.441f, 0.601f };
+            float[] reelMaxX = { 0.410f, 0.570f, 0.729f };
+            const float windowMinY = 0.280f;
+            const float windowMaxY = 0.595f;
+            float cellHeight = 110f;
 
             for (int r = 0; r < 3; r++)
             {
                 var reelGo = new GameObject($"Reel_{r + 1}", typeof(RectTransform), typeof(RectMask2D), typeof(Reel));
                 reelGo.transform.SetParent(reelsContainer.transform, false);
                 var rRt = reelGo.GetComponent<RectTransform>();
-                rRt.sizeDelta = new Vector2(150f, 320f);
-                rRt.anchoredPosition = new Vector2(reelX[r], 0f);
+                rRt.anchorMin = new Vector2(reelMinX[r], windowMinY);
+                rRt.anchorMax = new Vector2(reelMaxX[r], windowMaxY);
+                rRt.offsetMin = Vector2.zero;
+                rRt.offsetMax = Vector2.zero;
 
                 var cells = new List<ReelSymbolView>();
                 for (int c = 0; c < 3; c++)
@@ -252,16 +256,16 @@ namespace SlotMachine.EditorTools
             }
 
             // HUD Texts
-            TMP_Text creditsText = CreateTMPText("CreditsText", canvasGo.transform, "CREDITS: 1000", 36, new Vector2(-420f, 430f));
-            TMP_Text betText = CreateTMPText("BetText", canvasGo.transform, "BET: 10", 36, new Vector2(0f, 430f));
-            TMP_Text freeSpinsText = CreateTMPText("FreeSpinsText", canvasGo.transform, "FREE SPINS: 0", 34, new Vector2(420f, 430f));
-            TMP_Text statusBanner = CreateTMPText("StatusBannerText", canvasGo.transform, "Place your bet and press SPIN!", 32, new Vector2(0f, -260f));
+            TMP_Text creditsText = CreateTMPText("CreditsText", canvasGo.transform, "CREDITS: 1000", 34, new Vector2(-460f, 480f));
+            TMP_Text betText = CreateTMPText("BetText", canvasGo.transform, "BET: 10", 34, new Vector2(0f, 480f));
+            TMP_Text freeSpinsText = CreateTMPText("FreeSpinsText", canvasGo.transform, "FREE SPINS: 0", 34, new Vector2(460f, 480f));
+            TMP_Text statusBanner = CreateTMPText("StatusBannerText", canvasGo.transform, "Place your bet and press SPIN!", 32, new Vector2(0f, -355f));
 
             // Control Buttons
-            Button betDownBtn = CreateButton("BetDownButton", canvasGo.transform, "-", new Vector2(-320f, -380f), new Vector2(110f, 75f), new Color(0.25f, 0.25f, 0.45f));
-            Button betUpBtn = CreateButton("BetUpButton", canvasGo.transform, "+", new Vector2(-190f, -380f), new Vector2(110f, 75f), new Color(0.25f, 0.25f, 0.45f));
-            Button spinBtn = CreateButton("SpinButton", canvasGo.transform, "SPIN", new Vector2(60f, -380f), new Vector2(240f, 85f), new Color(0.9f, 0.45f, 0.1f));
-            Button autoBtn = CreateButton("AutoSpinButton", canvasGo.transform, "AUTO: OFF", new Vector2(330f, -380f), new Vector2(200f, 75f), new Color(0.2f, 0.5f, 0.35f));
+            Button betDownBtn = CreateButton("BetDownButton", canvasGo.transform, "-", new Vector2(-320f, -445f), new Vector2(110f, 75f), new Color(0.25f, 0.25f, 0.45f));
+            Button betUpBtn = CreateButton("BetUpButton", canvasGo.transform, "+", new Vector2(-190f, -445f), new Vector2(110f, 75f), new Color(0.25f, 0.25f, 0.45f));
+            Button spinBtn = CreateButton("SpinButton", canvasGo.transform, "SPIN", new Vector2(60f, -445f), new Vector2(240f, 85f), new Color(0.9f, 0.45f, 0.1f));
+            Button autoBtn = CreateButton("AutoSpinButton", canvasGo.transform, "AUTO: OFF", new Vector2(330f, -445f), new Vector2(200f, 75f), new Color(0.2f, 0.5f, 0.35f));
 
             // Managers
             var managersGo = new GameObject("GameManagers");
