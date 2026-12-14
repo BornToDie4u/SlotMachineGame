@@ -45,6 +45,7 @@ namespace SlotMachine.EditorTools
             Sprite frameSprite = LoadAsSprite("Assets/UI/Frame/slot-machine1.png");
             Sprite glowSprite = LoadAsSprite("Assets/UI/Effects/SoftGlow.png");
             Sprite popupSprite = LoadAsSprite("Assets/UI/Frame/popup.png");
+            Sprite hudPanelSprite = LoadAsSprite("Assets/UI/Frame/CasinoHudPanel.png", new Vector4(24f, 24f, 24f, 24f));
 
             // 2. Create SymbolData assets
             var symbols = new List<SymbolData>
@@ -66,7 +67,7 @@ namespace SlotMachine.EditorTools
             var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
             SlotMachineConfig config = AssetDatabase.LoadAssetAtPath<SlotMachineConfig>($"{DataFolder}/SlotMachineConfig.asset");
             GameObject symbolPrefabGo = AssetDatabase.LoadAssetAtPath<GameObject>($"{PrefabsFolder}/ReelSymbolView.prefab");
-            BuildSceneHierarchy(config, symbolPrefabGo, bgSprite, frameSprite, glowSprite, popupSprite);
+            BuildSceneHierarchy(config, symbolPrefabGo, bgSprite, frameSprite, glowSprite, popupSprite, hudPanelSprite);
 
             string scenePath = $"{ScenesFolder}/MainSlotScene.unity";
             EditorSceneManager.SaveScene(scene, scenePath);
@@ -88,16 +89,23 @@ namespace SlotMachine.EditorTools
             }
         }
 
-        private static Sprite LoadAsSprite(string assetPath)
+        private static Sprite LoadAsSprite(string assetPath, Vector4? border = null)
         {
             if (AssetImporter.GetAtPath(assetPath) is TextureImporter importer)
             {
+                bool dirty = false;
                 if (importer.textureType != TextureImporterType.Sprite)
                 {
                     importer.textureType = TextureImporterType.Sprite;
                     importer.spriteImportMode = SpriteImportMode.Single;
-                    importer.SaveAndReimport();
+                    dirty = true;
                 }
+                if (border.HasValue && importer.spriteBorder != border.Value)
+                {
+                    importer.spriteBorder = border.Value;
+                    dirty = true;
+                }
+                if (dirty) importer.SaveAndReimport();
             }
             return AssetDatabase.LoadAssetAtPath<Sprite>(assetPath);
         }
@@ -184,7 +192,8 @@ namespace SlotMachine.EditorTools
             Sprite bgSprite,
             Sprite frameSprite,
             Sprite glowSprite,
-            Sprite popupSprite)
+            Sprite popupSprite,
+            Sprite hudPanelSprite)
         {
             // Canvas
             var canvasGo = new GameObject("SlotCanvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
@@ -336,10 +345,10 @@ namespace SlotMachine.EditorTools
                 marqueeBulbs.Add(bImg);
             }
 
-            // HUD Texts (with generous spacing above cabinet)
-            TMP_Text creditsText = CreateTMPText("CreditsText", canvasGo.transform, "CREDITS: 1000", 34, new Vector2(-480f, 465f));
-            TMP_Text betText = CreateTMPText("BetText", canvasGo.transform, "BET: 10", 34, new Vector2(0f, 465f));
-            TMP_Text freeSpinsText = CreateTMPText("FreeSpinsText", canvasGo.transform, "FREE SPINS: 0", 34, new Vector2(480f, 465f));
+            // Professional Casino HUD Plaques (Credits, Bet, Free Spins)
+            TMP_Text creditsText = CreateCasinoHudPlaque("CreditsPanel", "CreditsText", canvasGo.transform, hudPanelSprite, "<size=52%><color=#FFD24A>CREDITS</color></size>\n1,000", new Vector2(-460f, 455f), new Vector2(300f, 84f), out _);
+            TMP_Text betText = CreateCasinoHudPlaque("BetPanel", "BetText", canvasGo.transform, hudPanelSprite, "<size=52%><color=#7CE8FF>BET</color></size>\n10", new Vector2(0f, 455f), new Vector2(240f, 84f), out _);
+            TMP_Text freeSpinsText = CreateCasinoHudPlaque("FreeSpinsPanel", "FreeSpinsText", canvasGo.transform, hudPanelSprite, "<size=52%><color=#6BFF9E>FREE SPINS</color></size>\n0", new Vector2(460f, 455f), new Vector2(300f, 84f), out GameObject freeSpinsPanel);
             TMP_Text statusBanner = CreateTMPText("StatusBannerText", canvasGo.transform, "Place your bet and press SPIN!", 32, new Vector2(0f, -295f));
             statusBanner.GetComponent<RectTransform>().sizeDelta = new Vector2(1400f, 60f);
 
@@ -389,6 +398,7 @@ namespace SlotMachine.EditorTools
             uiSo.FindProperty("creditsText").objectReferenceValue = creditsText;
             uiSo.FindProperty("betText").objectReferenceValue = betText;
             uiSo.FindProperty("freeSpinsText").objectReferenceValue = freeSpinsText;
+            uiSo.FindProperty("freeSpinsContainer").objectReferenceValue = freeSpinsPanel;
             uiSo.FindProperty("statusBannerText").objectReferenceValue = statusBanner;
             uiSo.FindProperty("jackpotPopup").objectReferenceValue = jackpotPopup;
             uiSo.FindProperty("spinButton").objectReferenceValue = spinBtn;
@@ -439,6 +449,41 @@ namespace SlotMachine.EditorTools
             rt.anchorMax = Vector2.one;
             rt.offsetMin = Vector2.zero;
             rt.offsetMax = Vector2.zero;
+        }
+
+        private static TMP_Text CreateCasinoHudPlaque(
+            string panelName,
+            string textName,
+            Transform parent,
+            Sprite panelSprite,
+            string initialText,
+            Vector2 pos,
+            Vector2 size,
+            out GameObject panelObj)
+        {
+            panelObj = CreateUIImage(panelName, parent, panelSprite, Color.white);
+            var panelRt = panelObj.GetComponent<RectTransform>();
+            panelRt.sizeDelta = size;
+            panelRt.anchoredPosition = pos;
+            var img = panelObj.GetComponent<Image>();
+            img.type = Image.Type.Sliced;
+            img.raycastTarget = false;
+
+            var textGo = new GameObject(textName, typeof(RectTransform), typeof(TextMeshProUGUI));
+            textGo.transform.SetParent(panelObj.transform, false);
+            var textRt = textGo.GetComponent<RectTransform>();
+            StretchFull(textRt);
+            textRt.offsetMin = new Vector2(14f, 6f);
+            textRt.offsetMax = new Vector2(-14f, -6f);
+
+            var tmp = textGo.GetComponent<TextMeshProUGUI>();
+            tmp.text = initialText;
+            tmp.fontSize = 34;
+            tmp.alignment = TextAlignmentOptions.Center;
+            tmp.color = Color.white;
+            tmp.fontStyle = FontStyles.Bold;
+            tmp.lineSpacing = -8f;
+            return tmp;
         }
 
         private static TMP_Text CreateTMPText(string name, Transform parent, string text, float fontSize, Vector2 pos)

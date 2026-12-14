@@ -19,6 +19,7 @@ namespace SlotMachine.UI
         [SerializeField] private TMP_Text creditsText;
         [SerializeField] private TMP_Text betText;
         [SerializeField] private TMP_Text freeSpinsText;
+        [SerializeField] private GameObject freeSpinsContainer;
         [SerializeField] private TMP_Text statusBannerText;
 
         [Header("Celebration Popup")]
@@ -88,20 +89,34 @@ namespace SlotMachine.UI
 
         private void UpdateCreditsUI(int credits)
         {
-            if (creditsText != null) creditsText.text = $"CREDITS: {credits}";
+            if (creditsText != null)
+            {
+                creditsText.text = $"<size=52%><color=#FFD24A>CREDITS</color></size>\n{credits:N0}";
+            }
         }
 
         private void UpdateBetUI(int bet)
         {
-            if (betText != null) betText.text = $"BET: {bet}";
+            if (betText != null)
+            {
+                betText.text = $"<size=52%><color=#7CE8FF>BET</color></size>\n{bet:N0}";
+            }
         }
 
         private void UpdateFreeSpinsUI(int freeSpins)
         {
+            GameObject target = freeSpinsContainer != null
+                ? freeSpinsContainer
+                : (freeSpinsText != null ? freeSpinsText.gameObject : null);
+
+            if (target != null)
+            {
+                target.SetActive(freeSpins > 0);
+            }
+
             if (freeSpinsText != null)
             {
-                freeSpinsText.gameObject.SetActive(freeSpins > 0);
-                freeSpinsText.text = $"FREE SPINS: {freeSpins}";
+                freeSpinsText.text = $"<size=52%><color=#6BFF9E>FREE SPINS</color></size>\n{freeSpins}";
             }
         }
 
