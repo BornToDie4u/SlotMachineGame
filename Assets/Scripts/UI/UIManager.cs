@@ -31,6 +31,20 @@ namespace SlotMachine.UI
         [SerializeField] private Button autoSpinButton;
         [SerializeField] private TMP_Text autoSpinButtonLabel;
 
+        private CasinoBannerAnimator _bannerAnimator;
+
+        private void Awake()
+        {
+            if (statusBannerText != null)
+            {
+                _bannerAnimator = statusBannerText.GetComponent<CasinoBannerAnimator>();
+                if (_bannerAnimator == null)
+                {
+                    _bannerAnimator = statusBannerText.gameObject.AddComponent<CasinoBannerAnimator>();
+                }
+            }
+        }
+
         private void OnEnable()
         {
             if (machineController == null) return;
@@ -62,7 +76,11 @@ namespace SlotMachine.UI
             if (decreaseBetButton != null) decreaseBetButton.onClick.AddListener(() => machineController.DecreaseBet());
             if (autoSpinButton != null) autoSpinButton.onClick.AddListener(HandleAutoSpinClicked);
 
-            if (statusBannerText != null)
+            if (_bannerAnimator != null)
+            {
+                _bannerAnimator.ShowNeutral("Place your bet and press SPIN!");
+            }
+            else if (statusBannerText != null)
             {
                 statusBannerText.text = "Place your bet and press SPIN!";
             }
@@ -93,7 +111,11 @@ namespace SlotMachine.UI
             {
                 jackpotPopup.HideImmediate();
             }
-            if (statusBannerText != null)
+            if (_bannerAnimator != null)
+            {
+                _bannerAnimator.ShowSpinning("SPINNING... GOOD LUCK!");
+            }
+            else if (statusBannerText != null)
             {
                 statusBannerText.text = "Good luck!";
             }
@@ -103,7 +125,14 @@ namespace SlotMachine.UI
         {
             if (result != null)
             {
-                if (statusBannerText != null)
+                if (_bannerAnimator != null)
+                {
+                    if (result.IsWin)
+                        _bannerAnimator.ShowWin(result.SummaryMessage, result.IsJackpot);
+                    else
+                        _bannerAnimator.ShowNeutral(result.SummaryMessage);
+                }
+                else if (statusBannerText != null)
                 {
                     statusBannerText.text = result.SummaryMessage;
                 }

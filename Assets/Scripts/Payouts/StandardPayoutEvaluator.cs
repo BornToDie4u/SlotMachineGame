@@ -94,19 +94,19 @@ namespace SlotMachine.Payouts
         {
             if (payout > 0 && bonusFreeSpins > 0)
             {
-                return $"JACKPOT + BONUS! {matchedSymbol.DisplayName} +{payout} Credits & +{bonusFreeSpins} Free Spins!";
+                return $"★ JACKPOT + BONUS! {matchedSymbol.DisplayName.ToUpper()} • +{payout} CREDITS & +{bonusFreeSpins} FREE SPINS ★";
             }
             if (payout > 0)
             {
                 string prefix = isFreeSpin ? "FREE SPIN WIN!" : "BIG WIN!";
-                return $"{prefix} {matchedSymbol.DisplayName} x3 -> +{payout} Credits";
+                return $"★ {prefix} {matchedSymbol.DisplayName.ToUpper()} x3 • +{payout} CREDITS ★";
             }
             if (bonusFreeSpins > 0)
             {
-                return $"BONUS TRIGGERED! +{bonusFreeSpins} Free Spins!";
+                return $"★ BONUS TRIGGERED! +{bonusFreeSpins} FREE SPINS ★";
             }
 
-            return "No match — try again!";
+            return "No match — spin again!";
         }
     }
 }
