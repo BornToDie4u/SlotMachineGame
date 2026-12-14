@@ -224,7 +224,8 @@ namespace SlotMachine.EditorTools
                 var cells = new List<ReelSymbolView>();
                 for (int c = 0; c < 3; c++)
                 {
-                    var cellObj = (ReelSymbolView)PrefabUtility.InstantiatePrefab(symbolPrefab, reelGo.transform);
+                    var cellGo = (GameObject)PrefabUtility.InstantiatePrefab(symbolPrefab.gameObject, reelGo.transform);
+                    var cellObj = cellGo.GetComponent<ReelSymbolView>();
                     cellObj.name = $"SymbolCell_{c}";
                     var cRt = cellObj.GetComponent<RectTransform>();
                     cRt.anchoredPosition = new Vector2(0f, (1 - c) * cellHeight);
