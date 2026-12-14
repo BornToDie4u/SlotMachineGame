@@ -43,6 +43,8 @@ namespace SlotMachine.EditorTools
             Sprite barSprite = LoadAsSprite("Assets/UI/Symbols/slot-symbol4.png");
             Sprite bgSprite = LoadAsSprite("Assets/UI/Frame/bg_gradient.png");
             Sprite frameSprite = LoadAsSprite("Assets/UI/Frame/slot-machine1.png");
+            Sprite glowSprite = LoadAsSprite("Assets/UI/Effects/SoftGlow.png");
+            Sprite popupSprite = LoadAsSprite("Assets/UI/Frame/popup.png");
 
             // 2. Create SymbolData assets
             var symbols = new List<SymbolData>
@@ -64,7 +66,7 @@ namespace SlotMachine.EditorTools
             var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
             SlotMachineConfig config = AssetDatabase.LoadAssetAtPath<SlotMachineConfig>($"{DataFolder}/SlotMachineConfig.asset");
             GameObject symbolPrefabGo = AssetDatabase.LoadAssetAtPath<GameObject>($"{PrefabsFolder}/ReelSymbolView.prefab");
-            BuildSceneHierarchy(config, symbolPrefabGo, bgSprite, frameSprite);
+            BuildSceneHierarchy(config, symbolPrefabGo, bgSprite, frameSprite, glowSprite, popupSprite);
 
             string scenePath = $"{ScenesFolder}/MainSlotScene.unity";
             EditorSceneManager.SaveScene(scene, scenePath);
@@ -180,7 +182,9 @@ namespace SlotMachine.EditorTools
             SlotMachineConfig config,
             GameObject symbolPrefabGo,
             Sprite bgSprite,
-            Sprite frameSprite)
+            Sprite frameSprite,
+            Sprite glowSprite,
+            Sprite popupSprite)
         {
             // Canvas
             var canvasGo = new GameObject("SlotCanvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
@@ -199,11 +203,19 @@ namespace SlotMachine.EditorTools
             var bgGo = CreateUIImage("Background", canvasGo.transform, bgSprite, Color.white);
             StretchFull(bgGo.GetComponent<RectTransform>());
 
-            // Cabinet Frame (native aspect 816:624 -> 980x750)
+            // Ambient Back Glow behind the cabinet
+            var backGlowGo = CreateUIImage("AmbientBackGlow", canvasGo.transform, glowSprite, new Color(0.45f, 0.2f, 0.95f, 0.45f));
+            var backGlowRt = backGlowGo.GetComponent<RectTransform>();
+            backGlowRt.sizeDelta = new Vector2(1250f, 920f);
+            backGlowRt.anchoredPosition = new Vector2(0f, 80f);
+            var ambientGlowImg = backGlowGo.GetComponent<Image>();
+            ambientGlowImg.raycastTarget = false;
+
+            // Cabinet Frame (native aspect 816:624 -> 820x627 for generous breathing room)
             var frameGo = CreateUIImage("MachineFrame", canvasGo.transform, frameSprite, Color.white);
             var frameRt = frameGo.GetComponent<RectTransform>();
-            frameRt.sizeDelta = new Vector2(980f, 750f);
-            frameRt.anchoredPosition = new Vector2(0f, 60f);
+            frameRt.sizeDelta = new Vector2(820f, 627f);
+            frameRt.anchoredPosition = new Vector2(0f, 80f);
             frameGo.GetComponent<Image>().preserveAspect = true;
 
             // Reels Container parented to MachineFrame so reels stay locked to the 3 window cutouts
@@ -217,7 +229,7 @@ namespace SlotMachine.EditorTools
             float[] reelMaxX = { 0.378f, 0.538f, 0.697f };
             const float windowMinY = 0.280f;
             const float windowMaxY = 0.595f;
-            float cellHeight = 110f;
+            float cellHeight = 95f;
 
             for (int r = 0; r < 3; r++)
             {
@@ -236,6 +248,7 @@ namespace SlotMachine.EditorTools
                     var cellObj = cellGo.GetComponent<ReelSymbolView>();
                     cellObj.name = $"SymbolCell_{c}";
                     var cRt = cellObj.GetComponent<RectTransform>();
+                    cRt.sizeDelta = new Vector2(86f, 86f);
                     cRt.anchoredPosition = new Vector2(0f, (1 - c) * cellHeight);
                     cells.Add(cellObj);
                 }
@@ -255,22 +268,68 @@ namespace SlotMachine.EditorTools
                 reels.Add(reel);
             }
 
-            // HUD Texts
-            TMP_Text creditsText = CreateTMPText("CreditsText", canvasGo.transform, "CREDITS: 1000", 34, new Vector2(-460f, 480f));
-            TMP_Text betText = CreateTMPText("BetText", canvasGo.transform, "BET: 10", 34, new Vector2(0f, 480f));
-            TMP_Text freeSpinsText = CreateTMPText("FreeSpinsText", canvasGo.transform, "FREE SPINS: 0", 34, new Vector2(460f, 480f));
-            TMP_Text statusBanner = CreateTMPText("StatusBannerText", canvasGo.transform, "Place your bet and press SPIN!", 32, new Vector2(0f, -355f));
+            // Center Payline Glow Bar across the 3 reel windows
+            var paylineGo = CreateUIImage("PaylineGlow", frameGo.transform, glowSprite, new Color(1f, 0.85f, 0.25f, 0.1f));
+            var paylineRt = paylineGo.GetComponent<RectTransform>();
+            paylineRt.anchorMin = new Vector2(0.24f, 0.42f);
+            paylineRt.anchorMax = new Vector2(0.71f, 0.455f);
+            paylineRt.offsetMin = Vector2.zero;
+            paylineRt.offsetMax = Vector2.zero;
+            var paylineImg = paylineGo.GetComponent<Image>();
+            paylineImg.raycastTarget = false;
 
-            // Control Buttons
-            Button betDownBtn = CreateButton("BetDownButton", canvasGo.transform, "-", new Vector2(-320f, -445f), new Vector2(110f, 75f), new Color(0.25f, 0.25f, 0.45f));
-            Button betUpBtn = CreateButton("BetUpButton", canvasGo.transform, "+", new Vector2(-190f, -445f), new Vector2(110f, 75f), new Color(0.25f, 0.25f, 0.45f));
-            Button spinBtn = CreateButton("SpinButton", canvasGo.transform, "SPIN", new Vector2(60f, -445f), new Vector2(240f, 85f), new Color(0.9f, 0.45f, 0.1f));
-            Button autoBtn = CreateButton("AutoSpinButton", canvasGo.transform, "AUTO: OFF", new Vector2(330f, -445f), new Vector2(200f, 75f), new Color(0.2f, 0.5f, 0.35f));
+            // Marquee Bulbs along the cabinet arch & sides
+            var marqueeBulbs = new List<Image>();
+            Vector2[] bulbPositions =
+            {
+                new Vector2(-240f, 200f), new Vector2(-150f, 255f), new Vector2(-50f, 285f),
+                new Vector2(50f, 285f), new Vector2(150f, 255f), new Vector2(240f, 200f),
+                new Vector2(-275f, 60f), new Vector2(-275f, -60f),
+                new Vector2(275f, 60f), new Vector2(275f, -60f)
+            };
+            for (int b = 0; b < bulbPositions.Length; b++)
+            {
+                var bulbGo = CreateUIImage($"MarqueeBulb_{b + 1}", frameGo.transform, glowSprite, new Color(1f, 0.9f, 0.35f, 0.8f));
+                var bRt = bulbGo.GetComponent<RectTransform>();
+                bRt.sizeDelta = new Vector2(36f, 36f);
+                bRt.anchoredPosition = bulbPositions[b];
+                var bImg = bulbGo.GetComponent<Image>();
+                bImg.raycastTarget = false;
+                marqueeBulbs.Add(bImg);
+            }
+
+            // HUD Texts (with generous spacing above cabinet)
+            TMP_Text creditsText = CreateTMPText("CreditsText", canvasGo.transform, "CREDITS: 1000", 34, new Vector2(-480f, 465f));
+            TMP_Text betText = CreateTMPText("BetText", canvasGo.transform, "BET: 10", 34, new Vector2(0f, 465f));
+            TMP_Text freeSpinsText = CreateTMPText("FreeSpinsText", canvasGo.transform, "FREE SPINS: 0", 34, new Vector2(480f, 465f));
+            TMP_Text statusBanner = CreateTMPText("StatusBannerText", canvasGo.transform, "Place your bet and press SPIN!", 32, new Vector2(0f, -295f));
+            statusBanner.GetComponent<RectTransform>().sizeDelta = new Vector2(1400f, 60f);
+
+            // Control Buttons (with clean spacing below status banner)
+            Button betDownBtn = CreateButton("BetDownButton", canvasGo.transform, "-", new Vector2(-330f, -405f), new Vector2(110f, 75f), new Color(0.25f, 0.25f, 0.45f));
+            Button betUpBtn = CreateButton("BetUpButton", canvasGo.transform, "+", new Vector2(-195f, -405f), new Vector2(110f, 75f), new Color(0.25f, 0.25f, 0.45f));
+            Button spinBtn = CreateButton("SpinButton", canvasGo.transform, "SPIN", new Vector2(60f, -405f), new Vector2(250f, 88f), new Color(0.9f, 0.45f, 0.1f));
+            Button autoBtn = CreateButton("AutoSpinButton", canvasGo.transform, "AUTO: OFF", new Vector2(340f, -405f), new Vector2(210f, 75f), new Color(0.2f, 0.5f, 0.35f));
+
+            // Jackpot Celebration Popup
+            var popupGo = CreateUIImage("JackpotPopup", canvasGo.transform, popupSprite, Color.white);
+            var popupRt = popupGo.GetComponent<RectTransform>();
+            popupRt.sizeDelta = new Vector2(680f, 260f);
+            popupRt.anchoredPosition = new Vector2(0f, 60f);
+            popupGo.GetComponent<Image>().preserveAspect = true;
+            popupGo.AddComponent<CanvasGroup>();
+            var jackpotPopup = popupGo.AddComponent<JackpotPopupView>();
+            TMP_Text popupText = CreateTMPText("JackpotMessageText", popupGo.transform, "CONGRATULATIONS!\nJACKPOT!", 42, Vector2.zero);
+            popupText.color = new Color(1f, 0.92f, 0.35f);
+            var popupSo = new SerializedObject(jackpotPopup);
+            popupSo.FindProperty("messageText").objectReferenceValue = popupText;
+            popupSo.ApplyModifiedPropertiesWithoutUndo();
 
             // Managers
             var managersGo = new GameObject("GameManagers");
             var controller = managersGo.AddComponent<SlotMachineController>();
             var uiManager = managersGo.AddComponent<UIManager>();
+            var lightingController = managersGo.AddComponent<CasinoLightingController>();
             var audioSource = managersGo.AddComponent<AudioSource>();
             audioSource.playOnAwake = false;
             var audioManager = managersGo.AddComponent<AudioManager>();
@@ -293,12 +352,26 @@ namespace SlotMachine.EditorTools
             uiSo.FindProperty("betText").objectReferenceValue = betText;
             uiSo.FindProperty("freeSpinsText").objectReferenceValue = freeSpinsText;
             uiSo.FindProperty("statusBannerText").objectReferenceValue = statusBanner;
+            uiSo.FindProperty("jackpotPopup").objectReferenceValue = jackpotPopup;
             uiSo.FindProperty("spinButton").objectReferenceValue = spinBtn;
             uiSo.FindProperty("increaseBetButton").objectReferenceValue = betUpBtn;
             uiSo.FindProperty("decreaseBetButton").objectReferenceValue = betDownBtn;
             uiSo.FindProperty("autoSpinButton").objectReferenceValue = autoBtn;
             uiSo.FindProperty("autoSpinButtonLabel").objectReferenceValue = autoBtn.GetComponentInChildren<TMP_Text>();
             uiSo.ApplyModifiedPropertiesWithoutUndo();
+
+            // Wire CasinoLightingController
+            var lightSo = new SerializedObject(lightingController);
+            lightSo.FindProperty("machineController").objectReferenceValue = controller;
+            lightSo.FindProperty("ambientBackGlow").objectReferenceValue = ambientGlowImg;
+            lightSo.FindProperty("paylineGlow").objectReferenceValue = paylineImg;
+            var bulbsProp = lightSo.FindProperty("marqueeBulbs");
+            bulbsProp.arraySize = marqueeBulbs.Count;
+            for (int i = 0; i < marqueeBulbs.Count; i++)
+            {
+                bulbsProp.GetArrayElementAtIndex(i).objectReferenceValue = marqueeBulbs[i];
+            }
+            lightSo.ApplyModifiedPropertiesWithoutUndo();
 
             // Wire AudioManager
             var audioSo = new SerializedObject(audioManager);
