@@ -56,11 +56,13 @@ namespace SlotMachine.EditorTools
             SlotMachineConfig config = CreateOrUpdateConfig(symbols);
 
             // 4. Create ReelSymbolView prefab
-            ReelSymbolView symbolPrefab = CreateOrUpdateSymbolPrefab(cherrySprite);
+            CreateOrUpdateSymbolPrefab(cherrySprite);
+            AssetDatabase.SaveAssets();
 
             // 5. Build MainSlotScene
             var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
-            BuildSceneHierarchy(config, symbolPrefab, bgSprite, frameSprite);
+            GameObject symbolPrefabGo = AssetDatabase.LoadAssetAtPath<GameObject>($"{PrefabsFolder}/ReelSymbolView.prefab");
+            BuildSceneHierarchy(config, symbolPrefabGo, bgSprite, frameSprite);
 
             string scenePath = $"{ScenesFolder}/MainSlotScene.unity";
             EditorSceneManager.SaveScene(scene, scenePath);
@@ -174,7 +176,7 @@ namespace SlotMachine.EditorTools
 
         private static void BuildSceneHierarchy(
             SlotMachineConfig config,
-            ReelSymbolView symbolPrefab,
+            GameObject symbolPrefabGo,
             Sprite bgSprite,
             Sprite frameSprite)
         {
@@ -224,7 +226,7 @@ namespace SlotMachine.EditorTools
                 var cells = new List<ReelSymbolView>();
                 for (int c = 0; c < 3; c++)
                 {
-                    var cellGo = (GameObject)PrefabUtility.InstantiatePrefab(symbolPrefab.gameObject, reelGo.transform);
+                    var cellGo = (GameObject)PrefabUtility.InstantiatePrefab(symbolPrefabGo, reelGo.transform);
                     var cellObj = cellGo.GetComponent<ReelSymbolView>();
                     cellObj.name = $"SymbolCell_{c}";
                     var cRt = cellObj.GetComponent<RectTransform>();
