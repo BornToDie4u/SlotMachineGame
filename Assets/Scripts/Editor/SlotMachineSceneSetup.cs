@@ -212,9 +212,9 @@ namespace SlotMachine.EditorTools
             StretchFull(reelsContainer.GetComponent<RectTransform>());
 
             var reels = new List<Reel>();
-            // Normalized X bounds measured from slot-machine1.png (816x624)
-            float[] reelMinX = { 0.282f, 0.441f, 0.601f };
-            float[] reelMaxX = { 0.410f, 0.570f, 0.729f };
+            // Normalized X bounds aligned to the 3 white reel windows inside slot-machine1.png
+            float[] reelMinX = { 0.250f, 0.409f, 0.569f };
+            float[] reelMaxX = { 0.378f, 0.538f, 0.697f };
             const float windowMinY = 0.280f;
             const float windowMaxY = 0.595f;
             float cellHeight = 110f;
