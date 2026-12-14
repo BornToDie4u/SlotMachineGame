@@ -31,6 +31,12 @@ namespace SlotMachine.EditorTools
         [MenuItem("Tools/Slot Machine/Build Complete Scene & Assets")]
         public static void BuildCompleteSceneAndAssets()
         {
+            if (EditorApplication.isPlayingOrWillChangePlaymode)
+            {
+                EditorUtility.DisplayDialog("Exit Play Mode", "Please stop Play mode before running Build Complete Scene & Assets.", "OK");
+                return;
+            }
+
             EnsureFolder(DataFolder);
             EnsureFolder(SymbolsDataFolder);
             EnsureFolder(PrefabsFolder);
