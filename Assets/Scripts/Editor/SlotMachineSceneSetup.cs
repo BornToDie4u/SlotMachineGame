@@ -1,0 +1,362 @@
+#if UNITY_EDITOR
+using System.Collections.Generic;
+using System.IO;
+using TMPro;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+using SlotMachine.Audio;
+using SlotMachine.Core;
+using SlotMachine.Data;
+using SlotMachine.Reels;
+using SlotMachine.UI;
+
+namespace SlotMachine.EditorTools
+{
+    /// <summary>
+    /// One-click Editor utility to wire imported sprites into SymbolData ScriptableObjects,
+    /// create the ReelSymbolView prefab, and assemble a playable 3-reel Slot Machine scene.
+    /// Run via: Tools -> Slot Machine -> Build Complete Scene & Assets
+    /// </summary>
+    public static class SlotMachineSceneSetup
+    {
+        private const string DataFolder = "Assets/Data";
+        private const string SymbolsDataFolder = "Assets/Data/Symbols";
+        private const string PrefabsFolder = "Assets/Prefabs";
+        private const string ScenesFolder = "Assets/Scenes";
+
+        [MenuItem("Tools/Slot Machine/Build Complete Scene & Assets")]
+        public static void BuildCompleteSceneAndAssets()
+        {
+            EnsureFolder(DataFolder);
+            EnsureFolder(SymbolsDataFolder);
+            EnsureFolder(PrefabsFolder);
+            EnsureFolder(ScenesFolder);
+
+            // 1. Ensure imported PNGs are configured as Sprites
+            Sprite sevenSprite = LoadAsSprite("Assets/UI/Symbols/slot-symbol1.png");
+            Sprite cherrySprite = LoadAsSprite("Assets/UI/Symbols/slot-symbol2.png");
+            Sprite bellSprite = LoadAsSprite("Assets/UI/Symbols/slot-symbol3.png");
+            Sprite barSprite = LoadAsSprite("Assets/UI/Symbols/slot-symbol4.png");
+            Sprite bgSprite = LoadAsSprite("Assets/UI/Frame/bg_gradient.png");
+            Sprite frameSprite = LoadAsSprite("Assets/UI/Frame/slot-machine1.png");
+
+            // 2. Create SymbolData assets
+            var symbols = new List<SymbolData>
+            {
+                CreateOrUpdateSymbol("Cherry", "cherry", "Cherry", SymbolCategory.Standard, cherrySprite, 35, 3, new Color(1f, 0.35f, 0.35f)),
+                CreateOrUpdateSymbol("Bell", "bell", "Golden Bell", SymbolCategory.Standard, bellSprite, 25, 5, new Color(1f, 0.85f, 0.25f)),
+                CreateOrUpdateSymbol("TripleBar", "bar", "Triple BAR", SymbolCategory.Standard, barSprite, 18, 10, new Color(0.6f, 0.85f, 1f)),
+                CreateOrUpdateSymbol("Seven", "seven", "Lucky 7", SymbolCategory.BonusScatter, sevenSprite, 10, 25, new Color(1f, 0.5f, 0.1f))
+            };
+
+            // 3. Create SlotMachineConfig
+            SlotMachineConfig config = CreateOrUpdateConfig(symbols);
+
+            // 4. Create ReelSymbolView prefab
+            ReelSymbolView symbolPrefab = CreateOrUpdateSymbolPrefab(cherrySprite);
+
+            // 5. Build MainSlotScene
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
+            BuildSceneHierarchy(config, symbolPrefab, bgSprite, frameSprite);
+
+            string scenePath = $"{ScenesFolder}/MainSlotScene.unity";
+            EditorSceneManager.SaveScene(scene, scenePath);
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+
+            Debug.Log($"[SlotMachineSceneSetup] Successfully built assets, prefab, and scene at {scenePath}!");
+        }
+
+        private static void EnsureFolder(string path)
+        {
+            if (AssetDatabase.IsValidFolder(path)) return;
+            string parent = Path.GetDirectoryName(path)?.Replace("\\", "/");
+            string name = Path.GetFileName(path);
+            if (!string.IsNullOrEmpty(parent) && !string.IsNullOrEmpty(name))
+            {
+                EnsureFolder(parent);
+                AssetDatabase.CreateFolder(parent, name);
+            }
+        }
+
+        private static Sprite LoadAsSprite(string assetPath)
+        {
+            if (AssetImporter.GetAtPath(assetPath) is TextureImporter importer)
+            {
+                if (importer.textureType != TextureImporterType.Sprite)
+                {
+                    importer.textureType = TextureImporterType.Sprite;
+                    importer.spriteImportMode = SpriteImportMode.Single;
+                    importer.SaveAndReimport();
+                }
+            }
+            return AssetDatabase.LoadAssetAtPath<Sprite>(assetPath);
+        }
+
+        private static SymbolData CreateOrUpdateSymbol(
+            string assetName,
+            string id,
+            string displayName,
+            SymbolCategory category,
+            Sprite sprite,
+            int weight,
+            int multiplier,
+            Color highlightColor)
+        {
+            string path = $"{SymbolsDataFolder}/{assetName}.asset";
+            SymbolData data = AssetDatabase.LoadAssetAtPath<SymbolData>(path);
+            if (data == null)
+            {
+                data = ScriptableObject.CreateInstance<SymbolData>();
+                AssetDatabase.CreateAsset(data, path);
+            }
+
+            var so = new SerializedObject(data);
+            so.FindProperty("symbolId").stringValue = id;
+            so.FindProperty("displayName").stringValue = displayName;
+            so.FindProperty("category").enumValueIndex = (int)category;
+            so.FindProperty("sprite").objectReferenceValue = sprite;
+            so.FindProperty("weight").intValue = weight;
+            so.FindProperty("payoutMultiplier").intValue = multiplier;
+            so.FindProperty("highlightColor").colorValue = highlightColor;
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            EditorUtility.SetDirty(data);
+            return data;
+        }
+
+        private static SlotMachineConfig CreateOrUpdateConfig(List<SymbolData> symbols)
+        {
+            string path = $"{DataFolder}/SlotMachineConfig.asset";
+            SlotMachineConfig config = AssetDatabase.LoadAssetAtPath<SlotMachineConfig>(path);
+            if (config == null)
+            {
+                config = ScriptableObject.CreateInstance<SlotMachineConfig>();
+                AssetDatabase.CreateAsset(config, path);
+            }
+
+            var so = new SerializedObject(config);
+            var symbolsProp = so.FindProperty("symbols");
+            symbolsProp.arraySize = symbols.Count;
+            for (int i = 0; i < symbols.Count; i++)
+            {
+                symbolsProp.GetArrayElementAtIndex(i).objectReferenceValue = symbols[i];
+            }
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            EditorUtility.SetDirty(config);
+            return config;
+        }
+
+        private static ReelSymbolView CreateOrUpdateSymbolPrefab(Sprite defaultSprite)
+        {
+            string prefabPath = $"{PrefabsFolder}/ReelSymbolView.prefab";
+            var root = new GameObject("ReelSymbolView", typeof(RectTransform), typeof(Image), typeof(ReelSymbolView));
+            var rt = root.GetComponent<RectTransform>();
+            rt.sizeDelta = new Vector2(140f, 140f);
+
+            var img = root.GetComponent<Image>();
+            img.sprite = defaultSprite;
+            img.preserveAspect = true;
+
+            var view = root.GetComponent<ReelSymbolView>();
+            var so = new SerializedObject(view);
+            so.FindProperty("iconImage").objectReferenceValue = img;
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            GameObject savedPrefab = PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
+            Object.DestroyImmediate(root);
+            return savedPrefab.GetComponent<ReelSymbolView>();
+        }
+
+        private static void BuildSceneHierarchy(
+            SlotMachineConfig config,
+            ReelSymbolView symbolPrefab,
+            Sprite bgSprite,
+            Sprite frameSprite)
+        {
+            // Canvas
+            var canvasGo = new GameObject("SlotCanvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            var canvas = canvasGo.GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+
+            var scaler = canvasGo.GetComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
+            scaler.matchWidthOrHeight = 0.5f;
+
+            // EventSystem
+            new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
+
+            // Background
+            var bgGo = CreateUIImage("Background", canvasGo.transform, bgSprite, Color.white);
+            StretchFull(bgGo.GetComponent<RectTransform>());
+
+            // Cabinet Frame
+            var frameGo = CreateUIImage("MachineFrame", canvasGo.transform, frameSprite, Color.white);
+            var frameRt = frameGo.GetComponent<RectTransform>();
+            frameRt.sizeDelta = new Vector2(900f, 760f);
+            frameRt.anchoredPosition = new Vector2(0f, 40f);
+            frameGo.GetComponent<Image>().preserveAspect = true;
+
+            // Reels Container
+            var reelsContainer = new GameObject("ReelsContainer", typeof(RectTransform));
+            reelsContainer.transform.SetParent(canvasGo.transform, false);
+            var reelsRt = reelsContainer.GetComponent<RectTransform>();
+            reelsRt.sizeDelta = new Vector2(540f, 340f);
+            reelsRt.anchoredPosition = new Vector2(0f, 60f);
+
+            var reels = new List<Reel>();
+            float[] reelX = { -170f, 0f, 170f };
+            float cellHeight = 150f;
+
+            for (int r = 0; r < 3; r++)
+            {
+                var reelGo = new GameObject($"Reel_{r + 1}", typeof(RectTransform), typeof(RectMask2D), typeof(Reel));
+                reelGo.transform.SetParent(reelsContainer.transform, false);
+                var rRt = reelGo.GetComponent<RectTransform>();
+                rRt.sizeDelta = new Vector2(150f, 320f);
+                rRt.anchoredPosition = new Vector2(reelX[r], 0f);
+
+                var cells = new List<ReelSymbolView>();
+                for (int c = 0; c < 3; c++)
+                {
+                    var cellObj = (ReelSymbolView)PrefabUtility.InstantiatePrefab(symbolPrefab, reelGo.transform);
+                    cellObj.name = $"SymbolCell_{c}";
+                    var cRt = cellObj.GetComponent<RectTransform>();
+                    cRt.anchoredPosition = new Vector2(0f, (1 - c) * cellHeight);
+                    cells.Add(cellObj);
+                }
+
+                var reel = reelGo.GetComponent<Reel>();
+                var reelSo = new SerializedObject(reel);
+                var cellsProp = reelSo.FindProperty("symbolCells");
+                cellsProp.arraySize = cells.Count;
+                for (int c = 0; c < cells.Count; c++)
+                {
+                    cellsProp.GetArrayElementAtIndex(c).objectReferenceValue = cells[c];
+                }
+                reelSo.FindProperty("cellHeight").floatValue = cellHeight;
+                reelSo.FindProperty("centerCellIndex").intValue = 1;
+                reelSo.ApplyModifiedPropertiesWithoutUndo();
+
+                reels.Add(reel);
+            }
+
+            // HUD Texts
+            TMP_Text creditsText = CreateTMPText("CreditsText", canvasGo.transform, "CREDITS: 1000", 36, new Vector2(-420f, 430f));
+            TMP_Text betText = CreateTMPText("BetText", canvasGo.transform, "BET: 10", 36, new Vector2(0f, 430f));
+            TMP_Text freeSpinsText = CreateTMPText("FreeSpinsText", canvasGo.transform, "FREE SPINS: 0", 34, new Vector2(420f, 430f));
+            TMP_Text statusBanner = CreateTMPText("StatusBannerText", canvasGo.transform, "Place your bet and press SPIN!", 32, new Vector2(0f, -260f));
+
+            // Control Buttons
+            Button betDownBtn = CreateButton("BetDownButton", canvasGo.transform, "-", new Vector2(-320f, -380f), new Vector2(110f, 75f), new Color(0.25f, 0.25f, 0.45f));
+            Button betUpBtn = CreateButton("BetUpButton", canvasGo.transform, "+", new Vector2(-190f, -380f), new Vector2(110f, 75f), new Color(0.25f, 0.25f, 0.45f));
+            Button spinBtn = CreateButton("SpinButton", canvasGo.transform, "SPIN", new Vector2(60f, -380f), new Vector2(240f, 85f), new Color(0.9f, 0.45f, 0.1f));
+            Button autoBtn = CreateButton("AutoSpinButton", canvasGo.transform, "AUTO: OFF", new Vector2(330f, -380f), new Vector2(200f, 75f), new Color(0.2f, 0.5f, 0.35f));
+
+            // Managers
+            var managersGo = new GameObject("GameManagers");
+            var controller = managersGo.AddComponent<SlotMachineController>();
+            var uiManager = managersGo.AddComponent<UIManager>();
+            var audioSource = managersGo.AddComponent<AudioSource>();
+            audioSource.playOnAwake = false;
+            var audioManager = managersGo.AddComponent<AudioManager>();
+
+            // Wire Controller
+            var ctrlSo = new SerializedObject(controller);
+            ctrlSo.FindProperty("config").objectReferenceValue = config;
+            var reelsProp = ctrlSo.FindProperty("reels");
+            reelsProp.arraySize = reels.Count;
+            for (int i = 0; i < reels.Count; i++)
+            {
+                reelsProp.GetArrayElementAtIndex(i).objectReferenceValue = reels[i];
+            }
+            ctrlSo.ApplyModifiedPropertiesWithoutUndo();
+
+            // Wire UIManager
+            var uiSo = new SerializedObject(uiManager);
+            uiSo.FindProperty("machineController").objectReferenceValue = controller;
+            uiSo.FindProperty("creditsText").objectReferenceValue = creditsText;
+            uiSo.FindProperty("betText").objectReferenceValue = betText;
+            uiSo.FindProperty("freeSpinsText").objectReferenceValue = freeSpinsText;
+            uiSo.FindProperty("statusBannerText").objectReferenceValue = statusBanner;
+            uiSo.FindProperty("spinButton").objectReferenceValue = spinBtn;
+            uiSo.FindProperty("increaseBetButton").objectReferenceValue = betUpBtn;
+            uiSo.FindProperty("decreaseBetButton").objectReferenceValue = betDownBtn;
+            uiSo.FindProperty("autoSpinButton").objectReferenceValue = autoBtn;
+            uiSo.FindProperty("autoSpinButtonLabel").objectReferenceValue = autoBtn.GetComponentInChildren<TMP_Text>();
+            uiSo.ApplyModifiedPropertiesWithoutUndo();
+
+            // Wire AudioManager
+            var audioSo = new SerializedObject(audioManager);
+            audioSo.FindProperty("machineController").objectReferenceValue = controller;
+            audioSo.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static GameObject CreateUIImage(string name, Transform parent, Sprite sprite, Color color)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(Image));
+            go.transform.SetParent(parent, false);
+            var img = go.GetComponent<Image>();
+            img.sprite = sprite;
+            img.color = color;
+            return go;
+        }
+
+        private static void StretchFull(RectTransform rt)
+        {
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.offsetMin = Vector2.zero;
+            rt.offsetMax = Vector2.zero;
+        }
+
+        private static TMP_Text CreateTMPText(string name, Transform parent, string text, float fontSize, Vector2 pos)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(TextMeshProUGUI));
+            go.transform.SetParent(parent, false);
+            var rt = go.GetComponent<RectTransform>();
+            rt.sizeDelta = new Vector2(700f, 60f);
+            rt.anchoredPosition = pos;
+
+            var tmp = go.GetComponent<TextMeshProUGUI>();
+            tmp.text = text;
+            tmp.fontSize = fontSize;
+            tmp.alignment = TextAlignmentOptions.Center;
+            tmp.color = Color.white;
+            tmp.fontStyle = FontStyles.Bold;
+            return tmp;
+        }
+
+        private static Button CreateButton(string name, Transform parent, string label, Vector2 pos, Vector2 size, Color bgColor)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
+            go.transform.SetParent(parent, false);
+            var rt = go.GetComponent<RectTransform>();
+            rt.sizeDelta = size;
+            rt.anchoredPosition = pos;
+
+            var img = go.GetComponent<Image>();
+            img.color = bgColor;
+
+            var btn = go.GetComponent<Button>();
+
+            var textGo = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
+            textGo.transform.SetParent(go.transform, false);
+            StretchFull(textGo.GetComponent<RectTransform>());
+            var tmp = textGo.GetComponent<TextMeshProUGUI>();
+            tmp.text = label;
+            tmp.fontSize = 30;
+            tmp.alignment = TextAlignmentOptions.Center;
+            tmp.color = Color.white;
+            tmp.fontStyle = FontStyles.Bold;
+
+            return btn;
+        }
+    }
+}
+#endif
