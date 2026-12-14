@@ -54,7 +54,7 @@ namespace SlotMachine.EditorTools
             };
 
             // 3. Create SlotMachineConfig
-            SlotMachineConfig config = CreateOrUpdateConfig(symbols);
+            CreateOrUpdateConfig(symbols);
 
             // 4. Create ReelSymbolView prefab
             CreateOrUpdateSymbolPrefab(cherrySprite);
@@ -62,6 +62,7 @@ namespace SlotMachine.EditorTools
 
             // 5. Build MainSlotScene
             var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
+            SlotMachineConfig config = AssetDatabase.LoadAssetAtPath<SlotMachineConfig>($"{DataFolder}/SlotMachineConfig.asset");
             GameObject symbolPrefabGo = AssetDatabase.LoadAssetAtPath<GameObject>($"{PrefabsFolder}/ReelSymbolView.prefab");
             BuildSceneHierarchy(config, symbolPrefabGo, bgSprite, frameSprite);
 
